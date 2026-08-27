@@ -1,6 +1,6 @@
 export const maps = [
   {
-    name: "Map 1: Khoang khá»Ÿi Ä‘á»™ng",
+    name: "Map 1: Khoang khởi động",
     width: 960,
     obstacles: [
       [265, 65, 125, 150],
@@ -10,14 +10,14 @@ export const maps = [
       [755, 355, 130, 80],
     ],
     tasks: [
-      [110, 110, "Náº¡p nÄƒng lÆ°á»£ng", "tap"],
-      [750, 125, "KhÃ´i phá»¥c dá»¯ liá»‡u", "repair"],
-      [660, 465, "QuÃ©t oxy", "code"],
+      [110, 110, "Nạp năng lượng", "tap"],
+      [750, 125, "Khôi phục dữ liệu", "repair"],
+      [660, 465, "Quét oxy", "code"],
     ],
     enemies: [{type: "chaser", x: 875, y: 540, speed: 1.15}],
   },
   {
-    name: "Map 2: PhÃ²ng mÃ¡y tá»‘i â€” Mini boss",
+    name: "Map 2: Phòng máy tối — Mini boss",
     width: 960,
     obstacles: [
       [175, 70, 145, 115],
@@ -28,14 +28,14 @@ export const maps = [
       [700, 350, 120, 180],
     ],
     tasks: [
-      [65, 220, "Ná»‘i dÃ¢y Ä‘iá»‡n", "repair"],
-      [540, 130, "Má»Ÿ mÃ£ khÃ³a", "code"],
-      [845, 255, "CÃ¢n chá»‰nh radar", "tap"],
+      [65, 220, "Nối dây điện", "repair"],
+      [540, 130, "Mở mã khóa", "code"],
+      [845, 255, "Cân chỉnh radar", "tap"],
     ],
     enemies: [{type: "gunner", boss: "mini-boss", x: 875, y: 540, speed: 1.5}],
   },
   {
-    name: "Map 3: Khu pháº£n á»©ng rá»™ng",
+    name: "Map 3: Khu phản ứng rộng",
     width: 1280,
     obstacles: [
       [125, 55, 100, 210],
@@ -49,10 +49,10 @@ export const maps = [
       [990, 390, 170, 120],
     ],
     tasks: [
-      [65, 300, "LÃ m mÃ¡t lÃµi", "repair"],
-      [425, 280, "Má»Ÿ van khÃ­", "code"],
-      [875, 275, "Äá»™ng cÆ¡ kháº©n", "repair"],
-      [1135, 465, "ÄÃ¨n kháº©n cáº¥p", "light"],
+      [65, 300, "Làm mát lõi", "repair"],
+      [425, 280, "Mở van khí", "code"],
+      [875, 275, "Động cơ khẩn", "repair"],
+      [1135, 465, "Đèn khẩn cấp", "light"],
     ],
     enemies: [
       {type: "gunner", x: 1190, y: 100, speed: 1.7},
@@ -60,7 +60,7 @@ export const maps = [
     ],
   },
   {
-    name: "Map 4: NhÃ  giam Oscorp â€” Mini boss",
+    name: "Map 4: Nhà giam Oscorp — Mini boss",
     width: 1120,
     obstacles: [
       [140, 80, 160, 110],
@@ -73,16 +73,16 @@ export const maps = [
       [920, 390, 120, 130],
     ],
     tasks: [
-      [80, 270, "Má»Ÿ cá»•ng", "code"],
-      [555, 150, "Ngáº¯t camera", "repair"],
-      [850, 280, "Má»Ÿ khÃ³a", "tap"],
+      [80, 270, "Mở cổng", "code"],
+      [555, 150, "Ngắt camera", "repair"],
+      [850, 280, "Mở khóa", "tap"],
     ],
     enemies: [
       {type: "sword-bot", boss: "mini-boss", x: 1030, y: 540, speed: 3.15},
     ],
   },
   {
-    name: "Map 5: Giáº£i cá»©u Gwen â€” Super boss",
+    name: "Map 5: Giải cứu Gwen — Super boss",
     width: 1280,
     obstacles: [
       [120, 60, 130, 240],
@@ -96,10 +96,10 @@ export const maps = [
       [1040, 380, 130, 160],
     ],
     tasks: [
-      [80, 310, "Sá»­a bá»™ nguá»“n", "repair"],
-      [460, 280, "PhÃ¡ mÃ£ khiÃªn", "code"],
-      [820, 270, "Khá»Ÿi Ä‘á»™ng cá»•ng", "repair"],
-      [1120, 480, "Má»Ÿ buá»“ng giam", "tap"],
+      [80, 310, "Sửa bộ nguồn", "repair"],
+      [460, 280, "Phá mã khiên", "code"],
+      [820, 270, "Khởi động cổng", "repair"],
+      [1120, 480, "Mở buồng giam", "tap"],
     ],
     enemies: [
       {type: "gunner", boss: "super-boss", hp: 8, x: 1060, y: 300, speed: 2.05},

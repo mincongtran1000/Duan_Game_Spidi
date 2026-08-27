@@ -102,7 +102,7 @@ function resetLevelState(index, map) {
   enemySpeech.classList.remove("show");
   nextMapButton.hidden = true;
   restartButton.hidden = true;
-  statusText.textContent = `${map.name}. Nhiá»‡m vá»¥ cÃ²n láº¡i: ${tasksLeft}.`;
+  statusText.textContent = `${map.name}. Nhiệm vụ còn lại: ${tasksLeft}.`;
 }
 
 function move(character, dx, dy, ignoreObstacles = false) {
@@ -175,21 +175,20 @@ function hitPlayer(message) {
 
 function checkCaught() {
   if (!gameWon && isPlayerCaught(enemies, playerPosition))
-    hitPlayer("Bot Ä‘Ã£ báº¯t Ä‘Æ°á»£c báº¡n!");
+    hitPlayer("Bot đã bắt được bạn!");
 }
 
 function doNearbyTask() {
   if (gameWon) return;
   const task = findNearbyTask(tasks, playerPosition);
   if (!task) {
-    statusText.textContent =
-      "HÃ£y Ä‘á»©ng gáº§n mÃ¡y mÃ u vÃ ng rá»“i nháº¥n E.";
+    statusText.textContent = "Hãy đứng gần máy màu vàng rồi nhấn E.";
     return;
   }
 
   if (task.dataset.type === "repair") {
     if (!advanceRepairTask(task)) {
-      statusText.textContent = "Tiáº¿p tá»¥c nháº¥n E Ä‘á»ƒ sá»­a mÃ¡y!";
+      statusText.textContent = "Tiếp tục nhấn E để sửa máy!";
       playTone(300, 440, 0.08, 0.035);
       return;
     }
@@ -198,8 +197,7 @@ function doNearbyTask() {
   if (task.dataset.type === "code") {
     activeCodeTask = task;
     beginCodeTask(task);
-    statusText.textContent =
-      "Giáº£i mÃ£: nháº¥n Ä‘Ãºng phÃ­m Ä‘ang hiá»‡n trÃªn mÃ¡y!";
+    statusText.textContent = "Giải mã: nhấn đúng phím đang hiện trên máy!";
     return;
   }
 
@@ -209,7 +207,7 @@ function doNearbyTask() {
 function completeTask(task) {
   activeCodeTask = null;
   task.classList.add("done");
-  task.textContent = "ÄÃ£ xong";
+  task.textContent = "Đã xong";
   tasksLeft -= 1;
   const completed = tasks.length - tasksLeft;
   enemies.forEach((bot) =>
@@ -217,12 +215,12 @@ function completeTask(task) {
   );
   playTone(440, 680, 0.16, 0.05);
   if (tasksLeft > 0) {
-    statusText.textContent = `HoÃ n thÃ nh! Bot nhanh hÆ¡n. CÃ²n láº¡i: ${tasksLeft}.`;
+    statusText.textContent = `Hoàn thành! Bot nhanh hơn. Còn lại: ${tasksLeft}.`;
     return;
   }
   if (superBossAlive()) {
     statusText.textContent =
-      "ÄÃ£ sá»­a xong! DÃ¹ng Space báº¯n super boss Ä‘á»ƒ giáº£i cá»©u Gwen.";
+      "Đã sửa xong! Dùng Space bắn super boss để giải cứu Gwen.";
     return;
   }
   finishLevel();
@@ -234,16 +232,16 @@ function finishLevel() {
   enemies
     .filter((bot) => !bot.dead)
     .forEach((bot) => bot.element.classList.add("exploding"));
-  enemySpeech.textContent = "KHÃ”NGGG!";
+  enemySpeech.textContent = "KHÔNGGG!";
   enemySpeech.classList.add("show");
   playTone(180, 35, 0.65, 0.16);
   if (mapIndex < maps.length - 1) {
-    statusText.textContent = `Báº¡n tháº¯ng ${maps[mapIndex].name}! Nháº¥n Enter hoáº·c nÃºt Ä‘á»ƒ sang map khÃ³ hÆ¡n.`;
+    statusText.textContent = `Bạn thắng ${maps[mapIndex].name}! Nhấn Enter hoặc nút để sang map khó hơn.`;
     nextMapButton.hidden = false;
   } else {
     gwen.style.display = "block";
     statusText.textContent =
-      "Gwen Ä‘Ã£ Ä‘Æ°á»£c giáº£i cá»©u! Báº¡n Ä‘Ã£ hoÃ n thÃ nh cáº£ 5 map.";
+      "Gwen đã được giải cứu! Bạn đã hoàn thành cả 5 map.";
     restartButton.hidden = false;
   }
 }
