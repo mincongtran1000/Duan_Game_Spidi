@@ -14,7 +14,6 @@ import {
   world,
 } from "../core/dom.js";
 import {MOVE_KEYS, PLAYER_SPAWN, PLAYER_SPEED} from "../core/constants.js";
-import {distanceBetween, getTaskCenter} from "../utils/geometry.js";
 import {enableAudio, hasAudioStarted, playTone} from "../systems/audio.js";
 import {drawScene} from "../systems/renderer.js";
 import {moveCharacter, updatePlayerPosition} from "../systems/player.js";
@@ -34,6 +33,7 @@ import {
   shootPlayer as firePlayerProjectile,
   updateCombat,
 } from "../systems/combat.js";
+import {updateEmergencyAlert, updateEnemySpeech} from "../systems/feedback.js";
 import {
   superBossAlive as hasSuperBoss,
   updateEnemies as advanceEnemies,
@@ -57,8 +57,6 @@ let enemies = [];
 let projectiles = [];
 let tasksLeft = 0;
 let gameWon = false;
-let lastWarningAt = 0;
-let lastAlarmAt = 0;
 let activeCodeTask = null;
 let activeLetter = null;
 let lives = 2;
@@ -180,48 +178,6 @@ function checkCaught() {
     hitPlayer("Bot Ä‘Ã£ báº¯t Ä‘Æ°á»£c báº¡n!");
 }
 
-function updateEnemySpeech() {
-  if (gameWon || !enemies.length) return;
-  const bot = enemies[0];
-  if (distanceBetween(playerPosition, bot) >= 170) {
-    enemySpeech.classList.remove("show");
-    return;
-  }
-  if (Date.now() - lastWarningAt < 2800) return;
-  const lines =
-    bot.type === "gunner"
-      ? ["Äá»©ng yÃªn!", "Ngáº¯m báº¯n!", "TrÃºng rá»“i nhÃ©!"]
-      : [
-          "Äá»«ng cháº¡y!",
-          "Ta tháº¥y ngÆ°Æ¡i!",
-          "KhÃ´ng thoÃ¡t Ä‘Æ°á»£c Ä‘Ã¢u!",
-        ];
-  enemySpeech.textContent = lines[Math.floor(Math.random() * lines.length)];
-  enemySpeech.classList.add("show");
-  lastWarningAt = Date.now();
-  playTone(130, 85, 0.18, 0.035);
-}
-
-function updateEmergencyAlert() {
-  const lightTask = tasks.find(
-    (task) => task.dataset.type === "light" && !task.classList.contains("done"),
-  );
-  if (!lightTask) {
-    game.classList.remove("alert-active", "vision-blur");
-    return;
-  }
-
-  const closeToLight =
-    distanceBetween(playerPosition, getTaskCenter(lightTask)) < 170;
-  game.classList.toggle("alert-active", closeToLight);
-  game.classList.toggle("vision-blur", closeToLight);
-
-  if (closeToLight && Date.now() - lastAlarmAt > 900) {
-    lastAlarmAt = Date.now();
-    if (hasAudioStarted()) playTone(820, 420, 0.18, 0.055);
-  }
-}
-
 function doNearbyTask() {
   if (gameWon) return;
   const task = findNearbyTask(tasks, playerPosition);
@@ -297,8 +253,14 @@ function update() {
   updateEnemies();
   updateProjectiles();
   checkCaught();
-  updateEnemySpeech();
-  updateEmergencyAlert();
+  updateEnemySpeech({gameWon, enemies, playerPosition, enemySpeech, playTone});
+  updateEmergencyAlert({
+    game,
+    tasks,
+    playerPosition,
+    hasAudioStarted,
+    playTone,
+  });
   draw();
   requestAnimationFrame(update);
 }
