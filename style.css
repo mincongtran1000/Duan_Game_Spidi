@@ -1,0 +1,395 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #10142a;
+  color: #f5f7ff;
+  font-family: system-ui, sans-serif;
+}
+
+main { width: min(94vw, 1000px); }
+body.map-3-active main { width: min(98vw, 1280px); }
+h1 { margin: 0 0 6px; font-size: 1.5rem; }
+p { margin: 0 0 16px; color: #b9c2e5; }
+
+#game {
+  position: relative;
+  height: min(72vh, 620px);
+  min-height: 420px;
+  overflow: hidden;
+  border: 5px solid #536182;
+  border-radius: 20px;
+  background: #27334e;
+  box-shadow: 0 16px 35px #0007;
+}
+
+/* Bản đồ rộng 960px, được nhìn qua cửa sổ #game. */
+#world {
+  position: absolute;
+  width: 960px;
+  height: 620px;
+  transform-origin: top left;
+  background-color: #27334e;
+  background-image: linear-gradient(#33415e 2px, transparent 2px), linear-gradient(90deg, #33415e 2px, transparent 2px);
+  background-size: 60px 60px;
+}
+
+#world.map-2 { background-color: #342d4b; }
+#world.map-3 { background-color: #3b2632; }
+
+#map-name {
+  position: absolute;
+  z-index: 3;
+  left: 18px;
+  top: 16px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #111a;
+  color: #e7eeff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.obstacle {
+  position: absolute;
+  border: 4px solid #a8b5db;
+  border-radius: 12px;
+  background: #62729e;
+  box-shadow: inset 0 0 0 5px #4a5880;
+}
+
+.o1 { left: 265px; top: 65px; width: 125px; height: 150px; }
+.o2 { left: 500px; top: 95px; width: 115px; height: 225px; }
+.o3 { left: 160px; top: 365px; width: 220px; height: 80px; }
+.o4 { left: 465px; top: 420px; width: 115px; height: 145px; }
+.o5 { left: 755px; top: 355px; width: 130px; height: 80px; }
+
+.task {
+  position: absolute;
+  width: 105px;
+  height: 66px;
+  border: 4px solid #f8db75;
+  border-radius: 12px;
+  background: #c18327;
+  color: #fff9d4;
+  font: 700 13px system-ui, sans-serif;
+  box-shadow: 0 0 0 4px #765018;
+}
+
+.task::before {
+  content: attr(data-icon);
+  display: block;
+  margin-bottom: 2px;
+  font-size: 22px;
+  line-height: 20px;
+}
+
+.letter-drop {
+  position: absolute;
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  padding-top: 7px;
+  border: 3px solid #fff4a6;
+  border-radius: 8px;
+  background: #d13b4c;
+  box-shadow: 0 0 14px #ffdb4d;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 900;
+  text-align: center;
+  animation: letter-bob .7s ease-in-out infinite alternate;
+}
+
+@keyframes letter-bob { to { transform: translateY(-7px); } }
+
+#player.shielded { box-shadow: 0 0 18px 8px #8ff4ff; animation: shield-flash .25s steps(2) infinite; }
+@keyframes shield-flash { 50% { opacity: .55; } }
+
+.task.done {
+  border-color: #6a7a94;
+  background: #3d4b65;
+  color: #9cabca;
+  box-shadow: none;
+}
+
+#player, #enemy {
+  position: absolute;
+  width: 42px;
+  height: 50px;
+  transform: translate(-50%, -50%);
+  border: 4px solid;
+  border-radius: 22px 22px 14px 14px;
+}
+
+#enemy-two {
+  position: absolute;
+  display: none;
+  width: 42px;
+  height: 50px;
+  transform: translate(-50%, -50%);
+  border: 4px solid #47235f;
+  border-radius: 22px 22px 14px 14px;
+  background: #9a5bd6;
+}
+
+#enemy-two::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 8px;
+  width: 29px;
+  height: 16px;
+  border: 3px solid #9aeaff;
+  border-radius: 12px;
+  background: #3d84a7;
+}
+
+/* Vũ khí hiển thị bên cạnh bot. */
+#enemy.gunner::after, #enemy-two.gunner::after, #enemy.sword-bot::after, #enemy-two.sword-bot::after {
+  content: "";
+  position: absolute;
+  right: -23px;
+  top: 28px;
+  transform: rotate(-12deg);
+}
+
+#enemy.gunner::after, #enemy-two.gunner::after { width: 25px; height: 9px; border: 3px solid #272b3e; border-radius: 3px; background: #bbc7db; }
+#enemy.sword-bot::after, #enemy-two.sword-bot::after { width: 7px; height: 34px; border: 2px solid #d6ecff; border-radius: 4px; background: #7193ba; transform: rotate(35deg); }
+
+.projectile {
+  position: absolute;
+  z-index: 4;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffe66d;
+  box-shadow: 0 0 12px #ff9b45;
+}
+
+#enemy-speech {
+  position: absolute;
+  z-index: 2;
+  display: none;
+  max-width: 150px;
+  padding: 7px 10px;
+  transform: translate(-50%, -100%);
+  border: 2px solid #ffd4ee;
+  border-radius: 10px;
+  background: #48255f;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+}
+
+#enemy-speech.show { display: block; }
+
+#player {
+  border-color: #57152a;
+  background-color: #d82d3c;
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 8px, #4b1830 9px 10px),
+    repeating-linear-gradient(90deg, transparent 0 9px, #4b1830 10px 11px),
+    linear-gradient(to bottom, #d82d3c 0 62%, #244d9a 63% 100%);
+}
+
+/* Trang phục đỏ-xanh cùng họa tiết mạng nhện. */
+#player::before { border-color: #e9f8ff; background: #bfe9ff; }
+#player::after {
+  width: 11px;
+  height: 14px;
+  top: 29px;
+  right: 13px;
+  border: 0;
+  border-radius: 50% 50% 42% 42%;
+  background: #18213e;
+  box-shadow: -7px 3px 0 -3px #18213e, 7px 3px 0 -3px #18213e;
+}
+
+#player::before, #enemy::before, #enemy-two::before {
+  width: 7px;
+  height: 7px;
+  top: 12px;
+  left: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: #f4fbff;
+  box-shadow: 17px 0 #f4fbff;
+}
+
+/* Hai mắt hình hạnh nhân của bộ đồ Người Nhện. */
+#player::before {
+  width: 12px;
+  height: 17px;
+  left: 4px;
+  top: 8px;
+  border: 2px solid #17223c;
+  border-radius: 80% 15% 80% 15%;
+  background: #f8fdff;
+  box-shadow: 19px 0 0 -2px #f8fdff, 19px 0 0 0 #17223c;
+  transform: rotate(12deg);
+}
+
+.mini-boss { transform: translate(-50%, -50%) scale(1.25) !important; filter: saturate(1.5); }
+.super-boss { transform: translate(-50%, -50%) scale(1.7) !important; background: #24202f !important; box-shadow: 0 0 20px #ff475f; }
+.player-projectile { background: #86e7ff; box-shadow: 0 0 12px #42d6ff; }
+
+#gwen {
+  position: absolute;
+  display: none;
+  width: 62px;
+  height: 70px;
+  padding-top: 47px;
+  transform: translate(-50%, -50%);
+  border: 4px solid #d95685;
+  border-radius: 28px 28px 16px 16px;
+  background: linear-gradient(#f7d3dd 0 42%, #fff 43% 100%);
+  color: #d22c66;
+  font-size: 10px;
+  font-weight: 900;
+  text-align: center;
+}
+
+/* Mắt nhỏ, rõ hơn thay vì kính che gần hết khuôn mặt. */
+#player::before, #enemy::before, #enemy-two::before {
+  width: 7px;
+  height: 7px;
+  top: 12px;
+  left: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: #f4fbff;
+  box-shadow: 17px 0 #f4fbff;
+}
+#enemy { border-color: #47235f; background: #9a5bd6; }
+
+/* Enemy đổi màu và rung mạnh dần sau mỗi nhiệm vụ hoàn thành. */
+#enemy.angry-1 { background: #c34f98; box-shadow: 0 0 12px #ff86bb; }
+#enemy.angry-2 { background: #db4d65; box-shadow: 0 0 18px #ff526c; animation: angry-shake .22s infinite; }
+#enemy.angry-3 { background: #f03c45; box-shadow: 0 0 26px #ff2630; animation: angry-shake .12s infinite; }
+#enemy.exploding, #enemy-two.exploding { animation: explode .7s ease-out forwards; pointer-events: none; }
+
+#enemy.angry-1::before, #enemy.angry-2::before, #enemy.angry-3::before {
+  border-color: #ffbfca;
+  background: #a52131;
+}
+
+@keyframes angry-shake {
+  0%, 100% { transform: translate(-50%, -50%) rotate(-3deg); }
+  50% { transform: translate(-50%, -50%) rotate(3deg); }
+}
+
+@keyframes explode {
+  0% { transform: translate(-50%, -50%) scale(1); filter: brightness(1); }
+  35% { transform: translate(-50%, -50%) scale(1.65); filter: brightness(3); }
+  100% { transform: translate(-50%, -50%) scale(3); opacity: 0; filter: brightness(5); }
+}
+
+#player::before, #enemy::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 8px;
+  width: 29px;
+  height: 16px;
+  border: 3px solid #9aeaff;
+  border-radius: 12px;
+  background: #3d84a7;
+}
+
+#player::after, #enemy::after {
+  content: "";
+  position: absolute;
+  right: -14px;
+  top: 18px;
+  width: 12px;
+  height: 25px;
+  border: 3px solid;
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+}
+
+#player::after { border-color: #7a2333; background: #c94758; }
+#enemy::after { border-color: #47235f; background: #7543a3; }
+
+/* Ghi đè balô cũ bằng biểu tượng nhện trên trang phục người chơi. */
+#player::before { border-color: #e9f8ff; background: #bfe9ff; }
+#player::after {
+  width: 11px;
+  height: 14px;
+  top: 29px;
+  right: 13px;
+  border: 0;
+  border-radius: 50% 50% 42% 42%;
+  background: #18213e;
+  box-shadow: -7px 3px 0 -3px #18213e, 7px 3px 0 -3px #18213e;
+}
+
+#status { margin-top: 12px; min-height: 24px; }
+
+#emergency-alert {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  top: 50%;
+  display: none;
+  padding: 10px 16px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff0f0;
+  border-radius: 8px;
+  background: #b71929e6;
+  color: white;
+  font-weight: 900;
+  text-align: center;
+  pointer-events: none;
+}
+
+#game.alert-active { box-shadow: 0 0 30px 10px #f22, 0 16px 35px #0007; }
+#game.alert-active #emergency-alert { display: block; animation: alarm-flash .45s steps(2) infinite; }
+#game.vision-blur #world { filter: blur(2px) brightness(.65); }
+
+@keyframes alarm-flash { 50% { opacity: .2; } }
+#next-map, #restart-game {
+  margin-top: 4px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #7be6a5;
+  color: #122a1d;
+  font-weight: 800;
+  cursor: pointer;
+}
+kbd { padding: 2px 6px; border: 1px solid #8994b6; border-radius: 4px; background: #202942; }
+
+#player::before, #enemy::before, #enemy-two::before {
+  width: 7px;
+  height: 7px;
+  top: 12px;
+  left: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: #f4fbff;
+  box-shadow: 17px 0 #f4fbff;
+}
+
+@media (max-width: 700px) {
+  #world { transform: scale(.72); }
+}
+
+/* Giữ đôi mắt Người Nhện ở cuối file để không bị style kính cũ ghi đè. */
+#player::before {
+  width: 12px;
+  height: 17px;
+  left: 4px;
+  top: 8px;
+  border: 2px solid #17223c;
+  border-radius: 80% 15% 80% 15%;
+  background: #f8fdff;
+  box-shadow: 19px 0 0 -2px #f8fdff, 19px 0 0 0 #17223c;
+  transform: rotate(12deg);
+}

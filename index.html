@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phi hành gia tập sự</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Phi hành gia tập sự</h1>
+    <p>Di chuyển: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Nhiệm vụ: <kbd>E</kbd> · Bắn ở map 5: <kbd>Space</kbd></p>
+
+    <div id="game" aria-label="Khu vực chơi">
+      <div id="world">
+        <div id="map-name">Map 1: Khoang khởi động</div>
+        <div id="obstacles"></div>
+        <div id="tasks"></div>
+        <div id="letters"></div>
+        <div id="projectiles"></div>
+        <div id="gwen" aria-label="Gwen">GWEN</div>
+        <div id="enemy-speech" aria-live="polite"></div>
+        <div id="enemy" aria-label="Kẻ địch"></div>
+        <div id="enemy-two" aria-label="Kẻ địch thứ hai"></div>
+        <div id="player" aria-label="Phi hành gia"></div>
+      </div>
+      <div id="emergency-alert" aria-live="assertive">⚠ BÁO ĐỘNG: ÁNH SÁNG KHẨN ⚠</div>
+    </div>
+
+    <div id="status">Nhiệm vụ còn lại: 3. Tránh enemy màu tím!</div>
+    <button id="next-map" hidden>Sang map tiếp theo</button>
+    <button id="restart-game" hidden>Chơi lại từ map 1</button>
+  </main>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
