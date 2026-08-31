@@ -14,7 +14,12 @@ import {
   world,
 } from "../core/dom.js";
 import {MOVE_KEYS, PLAYER_SPAWN, PLAYER_SPEED} from "../core/constants.js";
-import {enableAudio, hasAudioStarted, playTone} from "../systems/audio.js";
+import {
+  enableAudio,
+  hasAudioStarted,
+  playDefeatSound,
+  playTone,
+} from "../systems/audio.js";
 import {drawScene} from "../systems/renderer.js";
 import {moveCharacter, updatePlayerPosition} from "../systems/player.js";
 import {maps} from "../data/maps.js";
@@ -40,147 +45,208 @@ import {
 } from "../systems/enemies.js";
 import {bindInput} from "../systems/input.js";
 import {
+  advanceLightTask,
   advanceRepairTask,
+  advanceTapTask,
   beginCodeTask,
   findNearbyTask,
 } from "../systems/tasks.js";
 
-const keys = new Set();
-
-const playerPosition = {x: 75, y: 550};
-const playerSpeed = PLAYER_SPEED;
-let mapIndex = 0;
-let mapWidth = 960;
-let tasks = [];
-let obstacles = [];
-let enemies = [];
-let projectiles = [];
-let tasksLeft = 0;
-let gameWon = false;
-let activeCodeTask = null;
-let activeLetter = null;
-let lives = 2;
-let gameOver = false;
-let invulnerableUntil = 0;
+const state = {
+  input: {
+    keys: new Set(),
+  },
+  player: {
+    position: {x: PLAYER_SPAWN.x, y: PLAYER_SPAWN.y},
+    speed: PLAYER_SPEED,
+  },
+  map: {
+    index: 0,
+    width: 960,
+  },
+  tasks: [],
+  obstacles: [],
+  enemies: [],
+  projectiles: [],
+  ui: {
+    tasksLeft: 0,
+    gameWon: false,
+    activeCodeTask: null,
+    activeLetter: null,
+  },
+  flags: {
+    lives: 2,
+    gameOver: false,
+    invulnerableUntil: 0,
+  },
+};
 
 function draw() {
   drawScene({
-    enemies,
+    enemies: state.enemies,
     enemySpeech,
     game,
     gwen,
-    mapWidth,
+    mapWidth: state.map.width,
     player,
-    playerPosition,
-    projectiles,
+    playerPosition: state.player.position,
+    projectiles: state.projectiles,
     world,
   });
 }
 
 function loadMap(index) {
   const map = maps[index];
-  mapIndex = index;
-  mapWidth = map.width;
+  state.map.index = index;
+  state.map.width = map.width;
   setupMapAppearance(index, map, {mapName, world});
   resetMapAreas({obstacleArea, projectileArea, taskArea});
-  projectiles = [];
-  obstacles = createObstacles(map.obstacles, obstacleArea);
-  tasks = createTasks(map.tasks, taskArea);
-  enemies = createEnemies(map.enemies, enemyElements);
+  state.projectiles = [];
+  state.obstacles = createObstacles(map.obstacles, obstacleArea);
+  state.tasks = createTasks(map.tasks, taskArea);
+  state.enemies = createEnemies(map.enemies, enemyElements);
   resetLevelState(index, map);
   draw();
 }
 
 function resetLevelState(index, map) {
-  tasksLeft = tasks.length;
-  gameWon = false;
-  activeCodeTask = null;
-  playerPosition.x = PLAYER_SPAWN.x;
-  playerPosition.y = PLAYER_SPAWN.y;
+  state.ui.tasksLeft = state.tasks.length;
+  state.ui.gameWon = false;
+  state.ui.activeCodeTask = null;
+  state.flags.lives = 2;
+  state.flags.gameOver = false;
+  state.flags.invulnerableUntil = 0;
+  state.player.position.x = PLAYER_SPAWN.x;
+  state.player.position.y = PLAYER_SPAWN.y;
+  state.input.keys.clear();
   gwen.style.display = index === 4 ? "block" : "none";
   game.classList.remove("alert-active", "vision-blur");
   enemySpeech.classList.remove("show");
   nextMapButton.hidden = true;
   restartButton.hidden = true;
-  statusText.textContent = `${map.name}. Nhiệm vụ còn lại: ${tasksLeft}.`;
+  statusText.textContent = `${map.name}. Nhiệm vụ còn lại: ${state.ui.tasksLeft}.`;
 }
 
 function move(character, dx, dy, ignoreObstacles = false) {
-  moveCharacter(character, dx, dy, {ignoreObstacles, mapWidth, obstacles});
-}
-
-function updatePlayer() {
-  updatePlayerPosition(keys, playerPosition, playerSpeed, {
-    mapWidth,
-    obstacles,
+  moveCharacter(character, dx, dy, {
+    ignoreObstacles,
+    mapWidth: state.map.width,
+    obstacles: state.obstacles,
   });
 }
 
+function updatePlayer() {
+  if (state.flags.gameOver || state.ui.gameWon) return;
+  updatePlayerPosition(
+    state.input.keys,
+    state.player.position,
+    state.player.speed,
+    {
+      mapWidth: state.map.width,
+      obstacles: state.obstacles,
+    },
+  );
+}
+
 function shoot(bot) {
-  shootEnemy(bot, playerPosition, projectileArea, projectiles, playTone);
+  shootEnemy(
+    bot,
+    state.player.position,
+    projectileArea,
+    state.projectiles,
+    playTone,
+  );
 }
 
 function superBossAlive() {
-  return hasSuperBoss(enemies);
+  return hasSuperBoss(state.enemies);
 }
 
 function shootPlayer() {
   firePlayerProjectile({
-    mapIndex,
-    gameWon,
-    enemies,
-    playerPosition,
+    mapIndex: state.map.index,
+    gameWon: state.ui.gameWon,
+    enemies: state.enemies,
+    playerPosition: state.player.position,
     projectileArea,
-    projectiles,
+    projectiles: state.projectiles,
     playTone,
   });
 }
 
 function damageSuperBoss(boss) {
-  applyBossDamage(boss, {tasksLeft, playTone, finishLevel, statusText});
+  applyBossDamage(boss, {
+    tasksLeft: state.ui.tasksLeft,
+    playTone,
+    finishLevel,
+    statusText,
+  });
 }
 
 function updateEnemies() {
-  if (gameWon) return;
+  if (state.flags.gameOver || state.ui.gameWon) return;
   advanceEnemies({
-    completed: tasks.length - tasksLeft,
-    enemies,
+    completed: state.tasks.length - state.ui.tasksLeft,
+    enemies: state.enemies,
     move,
     now: performance.now(),
-    playerPosition,
+    playerPosition: state.player.position,
     shoot,
   });
 }
 
 function updateProjectiles() {
-  projectiles = updateCombat(projectiles, {
-    enemies,
-    mapWidth,
-    playerPosition,
+  if (state.flags.gameOver) return;
+  state.projectiles = updateCombat(state.projectiles, {
+    enemies: state.enemies,
+    mapWidth: state.map.width,
+    playerPosition: state.player.position,
     onBossHit: damageSuperBoss,
     onPlayerHit: () => hitPlayer("Bạn bị đạn bắn trúng!"),
   });
 }
 
 function hitPlayer(message) {
-  projectiles = resetPlayerAfterHit(message, {
-    gameWon,
-    playerPosition,
+  if (state.ui.gameWon || state.flags.gameOver) return;
+  if (performance.now() < state.flags.invulnerableUntil) return;
+
+  state.flags.lives -= 1;
+  state.flags.invulnerableUntil = performance.now() + 1200;
+
+  state.projectiles = resetPlayerAfterHit(message, {
+    gameWon: state.ui.gameWon,
+    playerPosition: state.player.position,
     projectileArea,
-    tasksLeft,
+    tasksLeft: state.ui.tasksLeft,
     playTone,
     statusText,
   });
+
+  if (state.flags.lives <= 0) {
+    state.flags.gameOver = true;
+    playDefeatSound();
+    statusText.textContent =
+      "Bạn đã hết lượt! Âm thanh rùng rợn báo hiệu thất bại. Nhấn Restart để chơi lại.";
+    restartButton.hidden = false;
+    state.input.keys.clear();
+    return;
+  }
+
+  statusText.textContent = `${message} Bạn còn ${state.flags.lives} lượt. Nhiệm vụ còn lại: ${state.ui.tasksLeft}.`;
 }
 
 function checkCaught() {
-  if (!gameWon && isPlayerCaught(enemies, playerPosition))
+  if (
+    !state.flags.gameOver &&
+    !state.ui.gameWon &&
+    isPlayerCaught(state.enemies, state.player.position)
+  )
     hitPlayer("Bot đã bắt được bạn!");
 }
 
 function doNearbyTask() {
-  if (gameWon) return;
-  const task = findNearbyTask(tasks, playerPosition);
+  if (state.flags.gameOver || state.ui.gameWon) return;
+  const task = findNearbyTask(state.tasks, state.player.position);
   if (!task) {
     statusText.textContent = "Hãy đứng gần máy màu vàng rồi nhấn E.";
     return;
@@ -194,8 +260,24 @@ function doNearbyTask() {
     }
   }
 
+  if (task.dataset.type === "tap") {
+    if (!advanceTapTask(task)) {
+      statusText.textContent = "Nhấn E liên tục để kích hoạt chốt bấm!";
+      playTone(260, 500, 0.08, 0.03);
+      return;
+    }
+  }
+
+  if (task.dataset.type === "light") {
+    if (!advanceLightTask(task)) {
+      statusText.textContent = "Nhấn E để khởi động nguồn dự phòng!";
+      playTone(520, 700, 0.07, 0.03);
+      return;
+    }
+  }
+
   if (task.dataset.type === "code") {
-    activeCodeTask = task;
+    state.ui.activeCodeTask = task;
     beginCodeTask(task);
     statusText.textContent = "Giải mã: nhấn đúng phím đang hiện trên máy!";
     return;
@@ -205,17 +287,18 @@ function doNearbyTask() {
 }
 
 function completeTask(task) {
-  activeCodeTask = null;
+  if (state.flags.gameOver) return;
+  state.ui.activeCodeTask = null;
   task.classList.add("done");
   task.textContent = "Đã xong";
-  tasksLeft -= 1;
-  const completed = tasks.length - tasksLeft;
-  enemies.forEach((bot) =>
+  state.ui.tasksLeft -= 1;
+  const completed = state.tasks.length - state.ui.tasksLeft;
+  state.enemies.forEach((bot) =>
     bot.element.classList.add(`angry-${Math.min(3, completed)}`),
   );
   playTone(440, 680, 0.16, 0.05);
-  if (tasksLeft > 0) {
-    statusText.textContent = `Hoàn thành! Bot nhanh hơn. Còn lại: ${tasksLeft}.`;
+  if (state.ui.tasksLeft > 0) {
+    statusText.textContent = `Hoàn thành! Bot nhanh hơn. Còn lại: ${state.ui.tasksLeft}.`;
     return;
   }
   if (superBossAlive()) {
@@ -227,16 +310,16 @@ function completeTask(task) {
 }
 
 function finishLevel() {
-  if (gameWon) return;
-  gameWon = true;
-  enemies
+  if (state.ui.gameWon) return;
+  state.ui.gameWon = true;
+  state.enemies
     .filter((bot) => !bot.dead)
     .forEach((bot) => bot.element.classList.add("exploding"));
   enemySpeech.textContent = "KHÔNGGG!";
   enemySpeech.classList.add("show");
   playTone(180, 35, 0.65, 0.16);
-  if (mapIndex < maps.length - 1) {
-    statusText.textContent = `Bạn thắng ${maps[mapIndex].name}! Nhấn Enter hoặc nút để sang map khó hơn.`;
+  if (state.map.index < maps.length - 1) {
+    statusText.textContent = `Bạn thắng ${maps[state.map.index].name}! Nhấn Enter hoặc nút để sang map khó hơn.`;
     nextMapButton.hidden = false;
   } else {
     gwen.style.display = "block";
@@ -246,45 +329,68 @@ function finishLevel() {
   }
 }
 
-function update() {
+function updateGame() {
   updatePlayer();
   updateEnemies();
   updateProjectiles();
   checkCaught();
-  updateEnemySpeech({gameWon, enemies, playerPosition, enemySpeech, playTone});
+  updateEnemySpeech({
+    gameWon: state.ui.gameWon,
+    enemies: state.enemies,
+    playerPosition: state.player.position,
+    enemySpeech,
+    playTone,
+  });
   updateEmergencyAlert({
     game,
-    tasks,
-    playerPosition,
+    tasks: state.tasks,
+    playerPosition: state.player.position,
     hasAudioStarted,
     playTone,
   });
+}
+
+function renderGame() {
   draw();
-  requestAnimationFrame(update);
+}
+
+function gameLoop() {
+  updateGame();
+  renderGame();
+  requestAnimationFrame(gameLoop);
 }
 
 function shouldPreventDefault(key) {
   return (
-    MOVE_KEYS.includes(key) || key === "e" || key === " " || activeCodeTask
+    MOVE_KEYS.includes(key) ||
+    key === "e" ||
+    key === " " ||
+    state.ui.activeCodeTask
   );
 }
 
 function handleCodeTaskInput(key) {
-  if (!activeCodeTask) return false;
-  if (key === activeCodeTask.dataset.code) completeTask(activeCodeTask);
+  if (!state.ui.activeCodeTask) return false;
+  if (key === state.ui.activeCodeTask.dataset.code)
+    completeTask(state.ui.activeCodeTask);
   return true;
 }
 
-function handleGameAction(key, isRepeat) {
-  if (key === "enter" && gameWon && mapIndex < maps.length - 1) {
-    loadMap(mapIndex + 1);
+function processInput(key, isRepeat) {
+  if (state.flags.gameOver) return;
+  if (
+    key === "enter" &&
+    state.ui.gameWon &&
+    state.map.index < maps.length - 1
+  ) {
+    loadMap(state.map.index + 1);
     return;
   }
   if (key === " " && !isRepeat) {
     shootPlayer();
     return;
   }
-  if (MOVE_KEYS.includes(key)) keys.add(key);
+  if (MOVE_KEYS.includes(key)) state.input.keys.add(key);
   if (key === "e" && !isRepeat) doNearbyTask();
 }
 
@@ -295,25 +401,26 @@ function handleKeyDown(event) {
     enableAudio();
   }
   if (handleCodeTaskInput(key)) return;
-  handleGameAction(key, event.repeat);
+  processInput(key, event.repeat);
 }
 
 function handleKeyUp(event) {
-  keys.delete(event.key.toLowerCase());
+  state.input.keys.delete(event.key.toLowerCase());
 }
 
 bindInput({
   enableAudio,
-  getActiveCodeTask: () => activeCodeTask,
-  keys,
+  getActiveCodeTask: () => state.ui.activeCodeTask,
+  keys: state.input.keys,
   onCodeTask: completeTask,
   onEnter: () => {
-    if (gameWon && mapIndex < maps.length - 1) loadMap(mapIndex + 1);
+    if (state.ui.gameWon && state.map.index < maps.length - 1)
+      loadMap(state.map.index + 1);
   },
   onShoot: shootPlayer,
   onTask: doNearbyTask,
 });
-nextMapButton.addEventListener("click", () => loadMap(mapIndex + 1));
+nextMapButton.addEventListener("click", () => loadMap(state.map.index + 1));
 restartButton.addEventListener("click", () => loadMap(0));
 loadMap(0);
-update();
+gameLoop();

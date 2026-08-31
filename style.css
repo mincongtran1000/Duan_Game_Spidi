@@ -79,6 +79,11 @@ p { margin: 0 0 16px; color: #b9c2e5; }
   box-shadow: 0 0 0 4px #765018;
 }
 
+.task.tap { background: #8962d8; border-color: #f2d1ff; box-shadow: 0 0 0 4px #5d2ea5; }
+.task.repair { background: #c18327; border-color: #f8db75; box-shadow: 0 0 0 4px #765018; }
+.task.code { background: #1b6c8d; border-color: #9de7ff; box-shadow: 0 0 0 4px #0d4259; }
+.task.light { background: #d13f5f; border-color: #ffc3d1; box-shadow: 0 0 0 4px #6d1537; }
+
 .task::before {
   content: attr(data-icon);
   display: block;
@@ -267,6 +272,21 @@ p { margin: 0 0 16px; color: #b9c2e5; }
   box-shadow: 17px 0 #f4fbff;
 }
 #enemy { border-color: #47235f; background: #9a5bd6; }
+
+#enemy.chaser, #enemy-two.chaser {
+  border-radius: 55% 45% 50% 50%;
+  background: linear-gradient(180deg, #6ee7ff 0%, #446fe7 100%);
+}
+
+#enemy.gunner, #enemy-two.gunner {
+  border-radius: 22px 22px 16px 16px;
+  background: linear-gradient(180deg, #ffb38a 0%, #d75b59 100%);
+}
+
+#enemy.sword-bot, #enemy-two.sword-bot {
+  border-radius: 35% 35% 18% 18%;
+  background: linear-gradient(180deg, #6bf7c7 0%, #2e8f7a 100%);
+}
 
 /* Enemy đổi màu và rung mạnh dần sau mỗi nhiệm vụ hoàn thành. */
 #enemy.angry-1 { background: #c34f98; box-shadow: 0 0 12px #ff86bb; }

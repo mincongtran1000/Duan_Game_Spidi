@@ -26,3 +26,28 @@ export function playTone(from, to, duration, volume) {
   oscillator.start();
   oscillator.stop(audio.currentTime + duration);
 }
+
+export function playDefeatSound() {
+  const audio = enableAudio();
+  const gain = audio.createGain();
+  const lowOsc = audio.createOscillator();
+  const midOsc = audio.createOscillator();
+
+  gain.gain.setValueAtTime(0.13, audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 1.2);
+
+  lowOsc.type = "sawtooth";
+  midOsc.type = "triangle";
+  lowOsc.frequency.setValueAtTime(130, audio.currentTime);
+  lowOsc.frequency.exponentialRampToValueAtTime(45, audio.currentTime + 1.2);
+  midOsc.frequency.setValueAtTime(90, audio.currentTime);
+  midOsc.frequency.exponentialRampToValueAtTime(35, audio.currentTime + 1.2);
+
+  lowOsc.connect(gain).connect(audio.destination);
+  midOsc.connect(gain).connect(audio.destination);
+
+  lowOsc.start();
+  midOsc.start();
+  lowOsc.stop(audio.currentTime + 1.2);
+  midOsc.stop(audio.currentTime + 1.2);
+}
