@@ -14,6 +14,7 @@ import {
   world,
 } from "../core/dom.js";
 import {MOVE_KEYS, PLAYER_SPAWN, PLAYER_SPEED} from "../core/constants.js";
+import {distanceBetween} from "../utils/geometry.js";
 import {
   enableAudio,
   hasAudioStarted,
@@ -21,7 +22,11 @@ import {
   playTone,
 } from "../systems/audio.js";
 import {drawScene} from "../systems/renderer.js";
-import {moveCharacter, updatePlayerPosition} from "../systems/player.js";
+import {
+  dashPlayer,
+  moveCharacter,
+  updatePlayerPosition,
+} from "../systems/player.js";
 import {maps} from "../data/maps.js";
 import {
   createEnemies,
@@ -52,6 +57,8 @@ import {
   findNearbyTask,
 } from "../systems/tasks.js";
 
+const PLAYABLE_MAP_COUNT = 1;
+
 const state = {
   input: {
     keys: new Set(),
@@ -59,6 +66,9 @@ const state = {
   player: {
     position: {x: PLAYER_SPAWN.x, y: PLAYER_SPAWN.y},
     speed: PLAYER_SPEED,
+    footprints: [],
+    shotCooldownUntil: 0,
+    slowShotsUsed: 0,
   },
   map: {
     index: 0,
@@ -96,10 +106,11 @@ function draw() {
 }
 
 function loadMap(index) {
-  const map = maps[index];
-  state.map.index = index;
+  const safeIndex = Math.min(Math.max(index, 0), PLAYABLE_MAP_COUNT - 1);
+  const map = maps[safeIndex];
+  state.map.index = safeIndex;
   state.map.width = map.width;
-  setupMapAppearance(index, map, {mapName, world});
+  setupMapAppearance(safeIndex, map, {mapName, world});
   resetMapAreas({obstacleArea, projectileArea, taskArea});
   state.projectiles = [];
   state.obstacles = createObstacles(map.obstacles, obstacleArea);
@@ -118,6 +129,7 @@ function resetLevelState(index, map) {
   state.flags.invulnerableUntil = 0;
   state.player.position.x = PLAYER_SPAWN.x;
   state.player.position.y = PLAYER_SPAWN.y;
+  state.player.slowShotsUsed = 0;
   state.input.keys.clear();
   gwen.style.display = index === 4 ? "block" : "none";
   game.classList.remove("alert-active", "vision-blur");
@@ -135,6 +147,35 @@ function move(character, dx, dy, ignoreObstacles = false) {
   });
 }
 
+function updatePlayerFootprints() {
+  if (state.flags.gameOver || state.ui.gameWon) return;
+
+  const lastFootprint = state.player.footprints.at(-1);
+  const movedDistance =
+    lastFootprint &&
+    Math.hypot(
+      state.player.position.x - lastFootprint.x,
+      state.player.position.y - lastFootprint.y,
+    );
+
+  if (!lastFootprint || movedDistance >= 30) {
+    state.player.footprints.push({
+      x: state.player.position.x,
+      y: state.player.position.y,
+      ttl: 2200,
+    });
+  }
+
+  state.player.footprints = state.player.footprints.filter((trace) => {
+    trace.ttl -= 32;
+    return trace.ttl > 0;
+  });
+
+  if (state.player.footprints.length > 18) {
+    state.player.footprints.shift();
+  }
+}
+
 function updatePlayer() {
   if (state.flags.gameOver || state.ui.gameWon) return;
   updatePlayerPosition(
@@ -146,15 +187,58 @@ function updatePlayer() {
       obstacles: state.obstacles,
     },
   );
+  updatePlayerFootprints();
 }
 
-function shoot(bot) {
+function dash() {
+  if (state.flags.gameOver || state.ui.gameWon) return;
+
+  let direction = {x: 0, y: 0};
+  const hasMoveInput =
+    state.input.keys.has("arrowleft") ||
+    state.input.keys.has("arrowright") ||
+    state.input.keys.has("arrowup") ||
+    state.input.keys.has("arrowdown") ||
+    state.input.keys.has("a") ||
+    state.input.keys.has("d") ||
+    state.input.keys.has("w") ||
+    state.input.keys.has("s");
+
+  if (hasMoveInput) {
+    const moveX =
+      (state.input.keys.has("arrowright") || state.input.keys.has("d")
+        ? 1
+        : 0) -
+      (state.input.keys.has("arrowleft") || state.input.keys.has("a") ? 1 : 0);
+    const moveY =
+      (state.input.keys.has("arrowdown") || state.input.keys.has("s") ? 1 : 0) -
+      (state.input.keys.has("arrowup") || state.input.keys.has("w") ? 1 : 0);
+    const length = Math.hypot(moveX, moveY) || 1;
+    direction = {x: moveX / length, y: moveY / length};
+  } else {
+    const nearestEnemy = state.enemies.find((bot) => !bot.dead);
+    if (!nearestEnemy) return;
+    const dx = nearestEnemy.x - state.player.position.x;
+    const dy = nearestEnemy.y - state.player.position.y;
+    const length = Math.hypot(dx, dy) || 1;
+    direction = {x: dx / length, y: dy / length};
+  }
+
+  dashPlayer(state.player.position, direction, {
+    mapWidth: state.map.width,
+    obstacles: state.obstacles,
+  });
+  playTone(420, 700, 0.08, 0.05);
+}
+
+function shoot(bot, kind = "orb") {
   shootEnemy(
     bot,
     state.player.position,
     projectileArea,
     state.projectiles,
     playTone,
+    kind,
   );
 }
 
@@ -163,7 +247,16 @@ function superBossAlive() {
 }
 
 function shootPlayer() {
-  firePlayerProjectile({
+  const now = performance.now();
+  if (now < state.player.shotCooldownUntil) return false;
+
+  const nearestEnemy = state.enemies.find((bot) => !bot.dead);
+  const aimTarget =
+    nearestEnemy && distanceBetween(nearestEnemy, state.player.position) < 230
+      ? nearestEnemy
+      : null;
+
+  const fired = firePlayerProjectile({
     mapIndex: state.map.index,
     gameWon: state.ui.gameWon,
     enemies: state.enemies,
@@ -171,7 +264,14 @@ function shootPlayer() {
     projectileArea,
     projectiles: state.projectiles,
     playTone,
+    aimTarget,
   });
+
+  if (fired) {
+    state.player.shotCooldownUntil = now + 650;
+  }
+
+  return fired;
 }
 
 function damageSuperBoss(boss) {
@@ -188,10 +288,14 @@ function updateEnemies() {
   advanceEnemies({
     completed: state.tasks.length - state.ui.tasksLeft,
     enemies: state.enemies,
+    mapIndex: state.map.index,
+    footprints: state.player.footprints,
     move,
     now: performance.now(),
     playerPosition: state.player.position,
     shoot,
+    obstacles: state.obstacles,
+    mapWidth: state.map.width,
   });
 }
 
@@ -202,6 +306,42 @@ function updateProjectiles() {
     mapWidth: state.map.width,
     playerPosition: state.player.position,
     onBossHit: damageSuperBoss,
+    onEnemyHit: (bot) => {
+      const now = performance.now();
+
+      if (bot.hitSlowUntil && now < bot.hitSlowUntil) {
+        statusText.textContent =
+          "Bot đang trong trạng thái làm chậm, không cộng dồn nữa.";
+        return;
+      }
+
+      const slowShotsUsed = state.player.slowShotsUsed ?? 0;
+      if (slowShotsUsed >= 2) {
+        statusText.textContent = "Bạn đã hết 2 cú làm chậm trong trận này.";
+        return;
+      }
+
+      const nextStacks = (bot.hitStacks ?? 0) + 1;
+      bot.hitStacks = nextStacks;
+
+      if (slowShotsUsed === 0) {
+        bot.hitSlowUntil = now + 5000;
+        state.player.slowShotsUsed += 1;
+        statusText.textContent = "Cú làm chậm đầu tiên đã kích hoạt!";
+        return;
+      }
+
+      if (nextStacks >= 2) {
+        bot.hitStacks = 0;
+        bot.hitSlowUntil = now + 5000;
+        state.player.slowShotsUsed += 1;
+        statusText.textContent = "Cú làm chậm thứ 2 đã kích hoạt sau 2 stack!";
+        return;
+      }
+
+      statusText.textContent =
+        "Đã ghi 1 stack. Cần 1 stack nữa để mở cú làm chậm thứ 2.";
+    },
     onPlayerHit: () => hitPlayer("Bạn bị đạn bắn trúng!"),
   });
 }
@@ -293,9 +433,13 @@ function completeTask(task) {
   task.textContent = "Đã xong";
   state.ui.tasksLeft -= 1;
   const completed = state.tasks.length - state.ui.tasksLeft;
-  state.enemies.forEach((bot) =>
-    bot.element.classList.add(`angry-${Math.min(3, completed)}`),
-  );
+  state.enemies.forEach((bot) => {
+    bot.element.classList.add(`angry-${Math.min(3, completed)}`);
+    bot.searchIntensity = Math.min(3, (bot.searchIntensity ?? 0) + 1);
+    bot.loseSightRange =
+      (bot.detectionRange ?? 280) + 170 + (bot.searchIntensity ?? 0) * 60;
+    bot.searchRadius = 90 + (bot.searchIntensity ?? 0) * 32;
+  });
   playTone(440, 680, 0.16, 0.05);
   if (state.ui.tasksLeft > 0) {
     statusText.textContent = `Hoàn thành! Bot nhanh hơn. Còn lại: ${state.ui.tasksLeft}.`;
@@ -318,13 +462,12 @@ function finishLevel() {
   enemySpeech.textContent = "KHÔNGGG!";
   enemySpeech.classList.add("show");
   playTone(180, 35, 0.65, 0.16);
-  if (state.map.index < maps.length - 1) {
+  if (PLAYABLE_MAP_COUNT > 1 && state.map.index < PLAYABLE_MAP_COUNT - 1) {
     statusText.textContent = `Bạn thắng ${maps[state.map.index].name}! Nhấn Enter hoặc nút để sang map khó hơn.`;
     nextMapButton.hidden = false;
   } else {
     gwen.style.display = "block";
-    statusText.textContent =
-      "Gwen đã được giải cứu! Bạn đã hoàn thành cả 5 map.";
+    statusText.textContent = "Gwen đã được giải cứu! Bạn đã hoàn thành Map 1.";
     restartButton.hidden = false;
   }
 }
@@ -361,12 +504,7 @@ function gameLoop() {
 }
 
 function shouldPreventDefault(key) {
-  return (
-    MOVE_KEYS.includes(key) ||
-    key === "e" ||
-    key === " " ||
-    state.ui.activeCodeTask
-  );
+  return MOVE_KEYS.includes(key) || key === "e" || state.ui.activeCodeTask;
 }
 
 function handleCodeTaskInput(key) {
@@ -381,13 +519,14 @@ function processInput(key, isRepeat) {
   if (
     key === "enter" &&
     state.ui.gameWon &&
-    state.map.index < maps.length - 1
+    PLAYABLE_MAP_COUNT > 1 &&
+    state.map.index < PLAYABLE_MAP_COUNT - 1
   ) {
     loadMap(state.map.index + 1);
     return;
   }
-  if (key === " " && !isRepeat) {
-    shootPlayer();
+  if (key === "shift" && !isRepeat) {
+    dash();
     return;
   }
   if (MOVE_KEYS.includes(key)) state.input.keys.add(key);
@@ -413,14 +552,20 @@ bindInput({
   getActiveCodeTask: () => state.ui.activeCodeTask,
   keys: state.input.keys,
   onCodeTask: completeTask,
+  onDash: dash,
   onEnter: () => {
-    if (state.ui.gameWon && state.map.index < maps.length - 1)
+    if (
+      state.ui.gameWon &&
+      PLAYABLE_MAP_COUNT > 1 &&
+      state.map.index < PLAYABLE_MAP_COUNT - 1
+    )
       loadMap(state.map.index + 1);
   },
-  onShoot: shootPlayer,
   onTask: doNearbyTask,
 });
-nextMapButton.addEventListener("click", () => loadMap(state.map.index + 1));
+nextMapButton.addEventListener("click", () => {
+  if (PLAYABLE_MAP_COUNT > 1) loadMap(state.map.index + 1);
+});
 restartButton.addEventListener("click", () => loadMap(0));
 loadMap(0);
 gameLoop();

@@ -7,9 +7,24 @@ export function shootEnemy(
   projectileArea,
   projectiles,
   playTone,
+  kind = "orb",
 ) {
-  createProjectile(projectileArea, projectiles, bot, playerPosition, 5.2);
-  playTone(280, 120, 0.1, 0.045);
+  const speed = kind === "laser" ? 6.1 : 5.2;
+  createProjectile(
+    projectileArea,
+    projectiles,
+    bot,
+    playerPosition,
+    speed,
+    "enemy",
+    kind,
+  );
+  playTone(
+    kind === "laser" ? 180 : 280,
+    kind === "laser" ? 70 : 120,
+    0.12,
+    kind === "laser" ? 0.06 : 0.045,
+  );
 }
 
 export function shootPlayer({
@@ -20,17 +35,24 @@ export function shootPlayer({
   projectileArea,
   projectiles,
   playTone,
+  aimTarget,
 }) {
-  if (mapIndex !== 4 || gameWon) return false;
+  if (gameWon) return false;
+
   const boss = enemies.find((bot) => bot.boss === "super-boss" && !bot.dead);
-  if (!boss) return false;
+  const target =
+    aimTarget ?? boss ?? enemies.find((bot) => !bot.dead) ?? playerPosition;
+
+  if (!target || (mapIndex !== 4 && !aimTarget)) return false;
+
   createProjectile(
     projectileArea,
     projectiles,
     playerPosition,
-    boss,
-    7,
+    target,
+    aimTarget ? 7.6 : 7,
     "player",
+    aimTarget ? "laser" : "orb",
   );
   playTone(650, 300, 0.08, 0.04);
   return true;

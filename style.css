@@ -10,13 +10,14 @@ body {
   font-family: system-ui, sans-serif;
 }
 
-main { width: min(94vw, 1000px); }
-body.map-3-active main { width: min(98vw, 1280px); }
+main { width: min(98vw, 1600px); }
+body.map-3-active main { width: min(99vw, 1700px); }
 h1 { margin: 0 0 6px; font-size: 1.5rem; }
 p { margin: 0 0 16px; color: #b9c2e5; }
 
 #game {
   position: relative;
+  width: min(98vw, 1600px);
   height: min(72vh, 620px);
   min-height: 420px;
   overflow: hidden;
@@ -26,10 +27,10 @@ p { margin: 0 0 16px; color: #b9c2e5; }
   box-shadow: 0 16px 35px #0007;
 }
 
-/* Bản đồ rộng 960px, được nhìn qua cửa sổ #game. */
+/* Bản đồ rộng tối đa để mở không gian di chuyển. */
 #world {
   position: absolute;
-  width: 960px;
+  width: 1600px;
   height: 620px;
   transform-origin: top left;
   background-color: #27334e;
@@ -121,7 +122,7 @@ p { margin: 0 0 16px; color: #b9c2e5; }
   box-shadow: none;
 }
 
-#player, #enemy {
+#player, #enemy, #enemy-three {
   position: absolute;
   width: 42px;
   height: 50px;
@@ -130,7 +131,7 @@ p { margin: 0 0 16px; color: #b9c2e5; }
   border-radius: 22px 22px 14px 14px;
 }
 
-#enemy-two {
+#enemy-two, #enemy-three {
   position: absolute;
   display: none;
   width: 42px;
@@ -141,7 +142,7 @@ p { margin: 0 0 16px; color: #b9c2e5; }
   background: #9a5bd6;
 }
 
-#enemy-two::before {
+#enemy-two::before, #enemy-three::before {
   content: "";
   position: absolute;
   left: 3px;
@@ -154,7 +155,7 @@ p { margin: 0 0 16px; color: #b9c2e5; }
 }
 
 /* Vũ khí hiển thị bên cạnh bot. */
-#enemy.gunner::after, #enemy-two.gunner::after, #enemy.sword-bot::after, #enemy-two.sword-bot::after {
+#enemy.gunner::after, #enemy-two.gunner::after, #enemy-three.gunner::after, #enemy.sword-bot::after, #enemy-two.sword-bot::after, #enemy-three.sword-bot::after {
   content: "";
   position: absolute;
   right: -23px;
@@ -162,8 +163,8 @@ p { margin: 0 0 16px; color: #b9c2e5; }
   transform: rotate(-12deg);
 }
 
-#enemy.gunner::after, #enemy-two.gunner::after { width: 25px; height: 9px; border: 3px solid #272b3e; border-radius: 3px; background: #bbc7db; }
-#enemy.sword-bot::after, #enemy-two.sword-bot::after { width: 7px; height: 34px; border: 2px solid #d6ecff; border-radius: 4px; background: #7193ba; transform: rotate(35deg); }
+#enemy.gunner::after, #enemy-two.gunner::after, #enemy-three.gunner::after { width: 25px; height: 9px; border: 3px solid #272b3e; border-radius: 3px; background: #bbc7db; }
+#enemy.sword-bot::after, #enemy-two.sword-bot::after, #enemy-three.sword-bot::after { width: 7px; height: 34px; border: 2px solid #d6ecff; border-radius: 4px; background: #7193ba; transform: rotate(35deg); }
 
 .projectile {
   position: absolute;

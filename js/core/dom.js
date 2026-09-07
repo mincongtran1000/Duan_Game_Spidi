@@ -5,6 +5,7 @@ export const player = document.querySelector("#player");
 export const enemyElements = [
   document.querySelector("#enemy"),
   document.querySelector("#enemy-two"),
+  document.querySelector("#enemy-three"),
 ];
 export const enemySpeech = document.querySelector("#enemy-speech");
 export const taskArea = document.querySelector("#tasks");
